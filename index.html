@@ -508,6 +508,21 @@ addEventListener('resize', () => {
 if (location.hash === '#bitki') document.querySelector('#cellSeg [data-c="bitki"]').click(); else renderPanel();
 
 // ---------- loop ----------
+// AI-LA akıllı tahta bu sayfayı iframe içinde açar; "Tahtaya al" o anki açının görüntüsünü buradan ister.
+// Çizim ile okuma aynı adımda yapılır, böylece preserveDrawingBuffer gerekmez. En uzun kenar 1920 px.
+addEventListener('message', e => {
+  const m = e.data;
+  if (!m || m.tur !== 'aila-goruntu-iste' || !e.source) return;
+  let url = null;
+  try {
+    renderer.render(scene, camera);
+    const c = renderer.domElement, k = Math.min(1, 1920 / Math.max(c.width, c.height));
+    const o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k);
+    o.getContext('2d').drawImage(c, 0, 0, o.width, o.height);
+    url = o.toDataURL('image/png');
+  } catch (err) { console.error(err); }
+  e.source.postMessage({ tur: 'aila-goruntu', id: m.id, url }, e.origin === 'null' ? '*' : e.origin);
+});
 renderer.setAnimationLoop(() => {
   controls.update();
 
